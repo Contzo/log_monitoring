@@ -6,10 +6,10 @@ POST {{host}}/server
 Content-Type: application/json
 
 {
-  "serverName": "nms_virtual", 
-  "serverIp": "127.0.0.3", 
+  "serverName": "nms_ciurel", 
+  "serverIp": "127.0.0.1", 
   "sshUser": "logmon", 
-  "sshPort": 2224
+  "sshPort": 2222
 }
 ### Add server 2
 POST {{host}}/server

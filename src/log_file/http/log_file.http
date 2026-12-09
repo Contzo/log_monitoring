@@ -7,7 +7,7 @@ sontent-Type: application/json
 
 {
   "logPath": "/var/log/test_log.txt" ,
-  "serverName": "nms_ciurel"
+  "serverId": 1
 }
 
 ### Enable log file monitoring
@@ -20,11 +20,11 @@ sontent-Type: application/json
 
 {
   "logPath": "/var/log/test_log.txt" ,
-  "serverName": "nms_sabareni"
+  "serverId": 2
 }
 
 ### Enable log file monitoring
-PATCH {{host}}/log-file/enable/3
+PATCH {{host}}/log-file/enable/2
 sontent-Type: application/json
 
 ### Disable log file monitoring
