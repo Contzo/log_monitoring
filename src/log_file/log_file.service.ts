@@ -46,19 +46,13 @@ export class LogFileService {
     return this.logFileRepository.find();
   }
 
-  async update(id: number, attrs: Partial<LogFile>) {
-    const logFile = await this.findOne(id);
-
-    Object.assign(logFile, attrs);
-    return this.logFileRepository.save(logFile);
-  }
-  async enableFileMonitoring(id: number) {
-    return this.update(id, { isEnabled: true });
-  }
-  async disableFileMoniuoring(id: number) {
-    return this.update(id, { isEnabled: false });
+  enableFileMonitoring(id: number) {
+    return this.setEnabled(id, true);
   }
 
+  disableFileMonitoring(id: number) {
+    return this.setEnabled(id, false);
+  }
   async finddAllEnabledLogFiles() {
     const enabledFiles = await this.logFileRepository.find({
       where: { isEnabled: true },
@@ -96,5 +90,11 @@ export class LogFileService {
    //////////////////////////////////////////////////////////////*/
   private repository(manager?: EntityManager): Repository<LogFile> {
     return manager ? manager.getRepository(LogFile) : this.logFileRepository;
+  }
+
+  private async setEnabled(id: number, isEnabled: boolean) {
+    await this.findOne(id); // throws NotFoundException if the row doesn't exist
+    await this.logFileRepository.update(id, { isEnabled });
+    return this.findOne(id); // fresh row, including the current cursor
   }
 }
