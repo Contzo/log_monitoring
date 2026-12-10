@@ -76,6 +76,12 @@ export class LogFileService {
     return logFile;
   }
 
+  async removeLogFile(id: number) {
+    const logFile = await this.findOne(id);
+
+    return this.logFileRepository.remove(logFile);
+  }
+
   async saveCursor(id: number, cursor: LogFileCursor, manager?: EntityManager): Promise<void> {
     const { inode, byteOffset, generation } = cursor;
 

@@ -72,7 +72,7 @@ export class PollService {
     }
   }
 
-  async startLoop(id: number) {
+  startLoop(id: number) {
     if (this.loops.has(id)) return; // loop already running
     const abortPollCycle = new AbortController();
     const donePollCycle = this.runLoop(id, abortPollCycle).finally(() => {
@@ -98,10 +98,11 @@ export class PollService {
     }
   }
 
-  stopLoop(id: number) {
+  async stopLoop(id: number) {
     const controller = this.loops.get(id);
     if (!controller) return;
     controller.abortPollCycle.abort();
+    await controller?.donePollCycle;
   }
 
   /*//////////////////////////////////////////////////////////////

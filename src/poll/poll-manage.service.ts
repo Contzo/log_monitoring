@@ -4,8 +4,8 @@ import {
   BeforeApplicationShutdown,
   Logger,
 } from "@nestjs/common";
-import { LogFileService } from "../log_file/log_file.service.js";
 import { PollService } from "./poll.service.js";
+import { LogFileService } from "../log_file/log_file.service.js";
 
 @Injectable()
 export class PollManageService implements OnApplicationBootstrap, BeforeApplicationShutdown {
@@ -33,7 +33,15 @@ export class PollManageService implements OnApplicationBootstrap, BeforeApplicat
   }
   async disableFileMonitoring(id: number) {
     const logFile = await this.logFileService.disableFileMoniuoring(id);
-    this.pollService.stopLoop(logFile.id);
+    await this.pollService.stopLoop(logFile.id);
     return logFile;
+  }
+
+  async deleteLogFile(id: number) {
+    // Stop the loop
+    await this.pollService.stopLoop(id);
+
+    // Delte the log file once the loop is stoped
+    return this.logFileService.removeLogFile(id);
   }
 }

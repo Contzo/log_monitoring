@@ -1,4 +1,4 @@
-import { Controller, Post, Body, Get } from "@nestjs/common";
+import { Controller, Post, Body, Get, ParseIntPipe, Param } from "@nestjs/common";
 import { LogFileService } from "./log_file.service.js";
 import { CreateLogFileDto } from "./dtos/create-log-file.dto.js";
 import { Serialize } from "../interceptors/serialize.interceptor.js";
@@ -18,5 +18,11 @@ export class LogFileController {
   @Get()
   getFiles() {
     return this.logFileService.findFiles();
+  }
+
+  // ── GET file by id ───────────────────────
+  @Get(":id")
+  getFile(@Param("id", ParseIntPipe) id: number) {
+    return this.logFileService.findOne(id);
   }
 }
