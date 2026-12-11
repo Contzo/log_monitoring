@@ -1,11 +1,11 @@
-import { Expose } from 'class-transformer';
+import { Expose } from "class-transformer";
 export class LogFileDTO {
   @Expose()
   id: number;
   @Expose()
   logPath: string;
   @Expose()
-  inode: number;
+  inode: string;
   @Expose()
   byteOffset: number;
   @Expose()

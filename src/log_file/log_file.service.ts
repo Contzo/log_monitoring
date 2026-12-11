@@ -54,11 +54,9 @@ export class LogFileService {
     return this.setEnabled(id, false);
   }
   async finddAllEnabledLogFiles() {
-    const enabledFiles = await this.logFileRepository.find({
+    return await this.logFileRepository.find({
       where: { isEnabled: true },
     });
-    if (!enabledFiles) throw new NotFoundException("No enabled files yet");
-    return enabledFiles;
   }
 
   async findOneWithServer(id: number) {
@@ -93,8 +91,9 @@ export class LogFileService {
   }
 
   private async setEnabled(id: number, isEnabled: boolean) {
-    await this.findOne(id); // throws NotFoundException if the row doesn't exist
-    await this.logFileRepository.update(id, { isEnabled });
+    const result = await this.logFileRepository.update(id, { isEnabled });
+    if (result.affected === 0)
+      throw new NotFoundException("The file you want to enable is not existing");
     return this.findOne(id); // fresh row, including the current cursor
   }
 }

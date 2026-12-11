@@ -16,7 +16,7 @@ export class PollManageService implements OnApplicationBootstrap, BeforeApplicat
   ) {}
   async onApplicationBootstrap() {
     const enabledFiles = await this.logFileService.finddAllEnabledLogFiles();
-    enabledFiles.forEach((logFile) => this.pollService.startLoop(logFile.id));
+    enabledFiles.forEach(async (logFile) => await this.pollService.startLoop(logFile.id));
   }
 
   async beforeApplicationShutdown() {
@@ -28,11 +28,11 @@ export class PollManageService implements OnApplicationBootstrap, BeforeApplicat
 
   async enableFileMonitoring(id: number) {
     const logFile = await this.logFileService.enableFileMonitoring(id);
-    this.pollService.startLoop(logFile.id);
+    await this.pollService.startLoop(logFile.id);
     return logFile;
   }
   async disableFileMonitoring(id: number) {
-    const logFile = await this.logFileService.disableFileMoniuoring(id);
+    const logFile = await this.logFileService.disableFileMonitoring(id);
     await this.pollService.stopLoop(logFile.id);
     return logFile;
   }

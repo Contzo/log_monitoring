@@ -7,6 +7,7 @@ import { parseCompleteLines } from "./parse-lines.js";
 import { logError } from "../common/errorHandlers.js";
 import { MessagesService } from "../messages/messages.service.js";
 import { DataSource } from "typeorm";
+import { MAX_BYTES_PER_POLL } from "./RemoteLogReader.service.js";
 
 export type PollLoops = Map<
   number,
@@ -28,9 +29,10 @@ export class PollService {
   ) {
     this.loops = new Map();
   }
-  async poolCycle(id: number): Promise<"continue" | "stop"> {
+  async poolCycle(id: number): Promise<"continue" | "stop" | "more"> {
     try {
       const logFile = await this.logFileService.findOneWithServer(id);
+      if (!logFile.isEnabled) return "stop";
       const { inode, size } = await this.remoteLogReaderService.getRemoteLogStat(logFile);
       const cursorDecision = decideCursor(
         { inode: logFile.inode, offset: logFile.byteOffset },
@@ -61,7 +63,7 @@ export class PollService {
           `Cursor reset for file ${id} (${logFile.logPath}): now generation ${generation}`,
         );
       }
-      return "continue";
+      return chunk.length === MAX_BYTES_PER_POLL && consumedBytes > 0 ? "more" : "continue";
     } catch (error) {
       if (error instanceof NotFoundException) {
         this.pollLogger.warn(`Log file ${id} no longer exists, stopping its loop`);
@@ -72,8 +74,14 @@ export class PollService {
     }
   }
 
-  startLoop(id: number) {
-    if (this.loops.has(id)) return; // loop already running
+  async startLoop(id: number) {
+    let existing = this.loops.get(id);
+    while (existing) {
+      if (!existing.abortPollCycle.signal.aborted) return; // running normally
+      await existing.donePollCycle;
+      existing = this.loops.get(id); // look again: someone may have registered a new loop
+    }
+
     const abortPollCycle = new AbortController();
     const donePollCycle = this.runLoop(id, abortPollCycle).finally(() => {
       if (this.loops.get(id)?.abortPollCycle === abortPollCycle) this.loops.delete(id);
@@ -87,6 +95,7 @@ export class PollService {
       while (!signal.aborted) {
         const result = await this.poolCycle(id);
         if (result === "stop") return;
+        if (result === "more") continue; // catch-up: poll again right away
         await setTimeout(1000, undefined, { signal });
       }
     } catch (error) {
