@@ -44,6 +44,15 @@ export class LogFile {
   @UpdateDateColumn()
   updatedAt: Date;
 
+  @Column({ type: Date, nullable: true })
+  lastSuccessAt: Date | null;
+
+  @Column({ type: Date, nullable: true })
+  lastErrorAt: Date | null;
+
+  @Column({ type: String, nullable: true })
+  lastError: string | null;
+
   // ── Owning server ────────────────────────
   @Column()
   readonly serverId: number;

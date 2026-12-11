@@ -50,7 +50,8 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 - **Line longer than the cap (TODO):** gives 0 consumed with a full chunk, so the cursor would be stuck forever. Detect `consumedBytes === 0 && chunk.length === MAX_BYTES_PER_POLL` in the poll cycle and decide: force-consume with a warning, or skip.
 - **Append-only assumption:** the cursor is only valid if bytes before the offset never change, which is how real loggers behave. Editing a file in a text editor breaks it: either a new inode (reset, everything re-read) or an in-place rewrite (offset lands mid-line, first characters of lines go missing). When testing, add lines only with `echo "..." >> file`, and keep test files ending in exactly one `\n`.
 - **Optional sanity check (not implemented):** the offset always points at a line start, so the byte at `offset - 1` must be `\n`. Fetch from one byte earlier and verify; if not `\n`, log a warning and reset.
-- **Rotation/truncation:** a reset reads the new file from the start. Consider also checking the rotated-away file (e.g. `app.log.1`) for unread bytes to avoid a gap. How the real log rotates is still unknown (see open decisions).
+- **First connection (decided): backfill.** A new log file has no cursor, so the first poll is a reset from byte 0 and reads the whole existing file in capped chunks. Fine because the real log is small and is cleared daily.
+- **Rotation/truncation (decided): accept the gap.** A reset reads the new file from the start. Lines written between the last poll and the rotation (about one poll interval at most) are lost; the rotated-away file (e.g. `app.log.1`) is not read. Revisit only if that loss matters or the log grows large.
 - **Cap bytes per poll** (`MAX_BYTES_PER_POLL`, currently 64 KiB, in `RemoteLogReader.service.ts`) so catching up after downtime is done in bounded chunks (poll again immediately until caught up).
 - **Idempotency (decided):** message identity is **`(logFileId, generation, startOffset)`**, enforced by a unique index; inserts must **skip on conflict** (`ON CONFLICT DO NOTHING` / TypeORM `orIgnore`), never error the whole batch.
   - `startOffset` alone is not enough: offsets restart at 0 after a reset, and new lines would collide with old ones and be silently skipped.
@@ -117,8 +118,8 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 
 1. **Real-time transport** to the browser: Server-Sent Events vs WebSocket (Nest supports both) and how the poller notifies that layer after a commit.
 2. ~~ORM/DB access~~: decided, TypeORM (see Database).
-3. **Log rotation** on the monitored server: mechanism (rename vs copytruncate), schedule, and whether to read the rotated file to avoid a gap.
-4. **First connection behavior:** backfill the existing file from the beginning, or start from "now"?
+3. ~~Log rotation~~: decided, accept the gap (see Ingestion, Rotation/truncation).
+4. ~~First connection behavior~~: decided, backfill from byte 0 (see Ingestion).
 5. **Poll interval** (1 to 3 s feels live) and the **max bytes per poll** cap.
 6. **Log line format:** raw text vs parsing into structured fields (timestamp, level, text); confirm one message per line.
 7. **Schema details (remaining):** the cursor lives on `LogFile` and the message key is decided (see Database). `Message` `onDelete` is decided (CASCADE). Still open: the indexes (`(logFileId, id)` first, then a `createdAt` one if date-range queries need it), the bigint primary key (`Message.id` is currently a 32-bit int), and the meaning of `lastSuccessAt`/`lastError`.

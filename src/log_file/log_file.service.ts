@@ -59,6 +59,21 @@ export class LogFileService {
     });
   }
 
+  async updateSuccess(id: number, manager?: EntityManager): Promise<void> {
+    const result = await this.repository(manager).update(id, {
+      lastSuccessAt: new Date(),
+      lastError: null, // a success clears the old error, so the UI only checks lastError
+    });
+    if (result.affected === 0) throw new NotFoundException(`Log file ${id} not found`);
+  }
+
+  async updateError(id: number, error: string, manager?: EntityManager): Promise<void> {
+    const result = await this.repository(manager).update(id, {
+      lastErrorAt: new Date(),
+      lastError: error,
+    });
+    if (result.affected === 0) throw new NotFoundException(`Log file ${id} not found`);
+  }
   async findOneWithServer(id: number) {
     const logFile = await this.logFileRepository.findOne({
       where: { id },
