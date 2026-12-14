@@ -6,7 +6,7 @@ GET {{host}}/messages/
 Content-Type: application/json
 
 ### Get a message
-GET {{host}}/messages/99999
+GET {{host}}/messages/15
 Content-Type: application/json
 
 ### Get  all the messages from 
@@ -29,9 +29,9 @@ GET {{host}}/messages?from=abc
 GET {{host}}/messages?limit=0
 
 ### Unknown file (expect 200, empty list, null cursor)
-GET {{host}}/messages?logFileId=999
+GET {{host}}/messages?logFileId=3
 
 ### Get all the messages from a server
-GET {{host}}/messages?serverId=1
+GET {{host}}/messages?serverId=2
 Content-Type: application/json
 

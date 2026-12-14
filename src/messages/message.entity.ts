@@ -13,6 +13,7 @@ import { bigintToNumber } from "../common/transformers.js";
 
 @Entity()
 @Index(["logFile", "generation", "startOffset"], { unique: true })
+@Index(["logFile", "id"], { unique: true })
 export class Message {
   @PrimaryGeneratedColumn()
   id: number;
