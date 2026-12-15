@@ -1,8 +1,10 @@
-import { Controller, Patch, Param, Delete, ParseIntPipe } from "@nestjs/common";
+import { Controller, Patch, Param, Delete, ParseIntPipe, UseGuards } from "@nestjs/common";
 import { PollManageService } from "./poll-manage.service.js";
 import { Serialize } from "../interceptors/serialize.interceptor.js";
 import { LogFileDTO } from "../log_file/dtos/log-file.dto.js";
+import { AdminGuard } from "../guards/admin.guard.js";
 
+@UseGuards(AdminGuard)
 @Serialize(LogFileDTO)
 @Controller("log-file")
 export class PollController {
