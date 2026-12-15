@@ -1,5 +1,5 @@
 import { MiddlewareConsumer, Module, ValidationPipe } from "@nestjs/common";
-import { APP_PIPE } from "@nestjs/core";
+import { APP_PIPE, APP_GUARD } from "@nestjs/core";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
 import { PollModule } from "./poll/poll.module.js";
@@ -12,6 +12,7 @@ import { SshModule } from "./ssh/ssh.module.js";
 import { MessagesModule } from "./messages/messages.module.js";
 import cookieSession from "cookie-session";
 import { UsersModule } from "./users/users.module.js";
+import { AuthGuard } from "./guards/auth.guard.js";
 
 @Module({
   imports: [
@@ -39,6 +40,10 @@ import { UsersModule } from "./users/users.module.js";
         whitelist: true,
         transform: true,
       }),
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
     },
   ],
 })

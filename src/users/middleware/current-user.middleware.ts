@@ -1,7 +1,7 @@
-import { Injectable, NestMiddleware } from '@nestjs/common';
-import { Request, Response, NextFunction } from 'express';
-import { UsersService } from '../users.service.js';
-import { User } from '../user.entity.js';
+import { Injectable, NestMiddleware } from "@nestjs/common";
+import { Request, Response, NextFunction } from "express";
+import { UsersService } from "../users.service.js";
+import { User } from "../user.entity.js";
 
 declare global {
   namespace Express {
