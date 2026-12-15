@@ -1,4 +1,4 @@
-import { Module, ValidationPipe } from "@nestjs/common";
+import { MiddlewareConsumer, Module, ValidationPipe } from "@nestjs/common";
 import { APP_PIPE } from "@nestjs/core";
 import { AppController } from "./app.controller.js";
 import { AppService } from "./app.service.js";
@@ -7,9 +7,11 @@ import { LogFileModule } from "./log_file/log_file.module.js";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { dataSourceOptions } from "./data-source.js";
 import { ServerModule } from "./server/server.module.js";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import { SshModule } from "./ssh/ssh.module.js";
 import { MessagesModule } from "./messages/messages.module.js";
+import cookieSession from "cookie-session";
+import { UsersModule } from "./users/users.module.js";
 
 @Module({
   imports: [
@@ -26,6 +28,7 @@ import { MessagesModule } from "./messages/messages.module.js";
     ServerModule,
     SshModule,
     MessagesModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [
@@ -39,4 +42,15 @@ import { MessagesModule } from "./messages/messages.module.js";
     },
   ],
 })
-export class AppModule {}
+export class AppModule {
+  constructor(private readonly config: ConfigService) {}
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(
+        cookieSession({
+          keys: [this.config.get<string>("COOKIE_KEY")!],
+        }),
+      )
+      .forRoutes("*");
+  }
+}

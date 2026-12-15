@@ -1,0 +1,51 @@
+@host = http://localhost:3000
+
+
+### Signup
+POST {{host}}/auth/signup
+Content-Type: application/json
+
+{
+  "email": "testLaurClaurTheBest100@test.com",
+  "password": "123456"
+}
+
+### Signin
+POST {{host}}/auth/signin
+sontent-Type: application/json
+
+{
+  "email": "testLaurClaurTheBest100@test.com",
+  "password": "123456"
+}
+
+### Get the connected user
+GET {{host}}/auth/whoAmI
+
+### Signout
+POST {{host}}/auth/signout
+Content-Type: application/json
+
+### Get user by id
+GET {{host}}/auth/1
+Content-Type: application/json
+
+### Get all users
+GET {{host}}/auth?email=test@test.com
+Content-Type: application/json
+
+### Delete user by id
+DELETE {{host}}/auth/3
+Content-Type: application/json
+
+
+### Update user by id
+PATCH {{host}}/auth/1
+Content-Type: application/json
+
+{
+  "password": "muiedupastatuie"
+}
+
+
+

@@ -13,9 +13,9 @@ import { bigintToNumber } from "../common/transformers.js";
 
 @Entity()
 @Index(["logFile", "generation", "startOffset"], { unique: true })
-@Index(["logFile", "id"], { unique: true })
+@Index(["logFile", "id"])
 export class Message {
-  @PrimaryGeneratedColumn()
+  @PrimaryGeneratedColumn("increment", { type: "bigint" })
   id: number;
 
   @Column({ type: "text" })
@@ -34,6 +34,6 @@ export class Message {
   @ManyToOne(() => LogFile, (logFile) => logFile.messages, { nullable: false, onDelete: "CASCADE" })
   logFile: Relation<LogFile>;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: "timestamptz" })
   createdAt: Date;
 }

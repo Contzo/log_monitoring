@@ -28,19 +28,19 @@ export class Server {
   sshPort: number;
 
   // ── Poller status (written by the poll loop) ──
-  @Column({ type: Date, nullable: true })
+  @Column({ type: "timestamptz", nullable: true })
   lastSuccessAt: Date | null;
 
-  @Column({ type: Date, nullable: true })
+  @Column({ type: "timestamptz", nullable: true })
   lastErrorAt: Date | null;
 
   @Column({ type: String, nullable: true })
   lastError: string | null;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: "timestamptz" })
   updatedAt: Date;
 
   @OneToMany(() => LogFile, (logFile) => logFile.server)

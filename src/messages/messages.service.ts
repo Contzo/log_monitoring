@@ -30,6 +30,7 @@ export class MessagesService {
     to,
     from,
     serverId,
+    q,
   }: MessagesQueryDTO): Promise<MessagesEnvelope> {
     const qb = this.messageRepository.createQueryBuilder("message");
 
@@ -47,6 +48,14 @@ export class MessagesService {
     if (to !== undefined) {
       qb.andWhere("message.createdAt < :to", { to });
     }
+
+    if (q !== undefined && q.trim() !== "") {
+      const escaped = q.trim().replace(/[%_!]/g, "!$&");
+      qb.andWhere("LOWER(message.text) LIKE LOWER(:pattern) ESCAPE '!'", {
+        pattern: `%${escaped}%`,
+      });
+    }
+
     if (serverId !== undefined) {
       qb.innerJoin("message.logFile", "logFile").andWhere("logFile.serverId = :serverId", {
         serverId,

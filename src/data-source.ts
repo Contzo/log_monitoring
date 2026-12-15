@@ -3,7 +3,10 @@ import { config as loadEnv } from "dotenv";
 import { LogFile } from "./log_file/log_file.entity.js";
 import { Server } from "./server/server.entity.js";
 import { Message } from "./messages/message.entity.js";
+import pg from "pg";
+import { User } from "./users/user.entity.js";
 
+pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 export function safeReadEnv(key: string): string {
   const value = process.env[key];
   if (!value) {
@@ -15,7 +18,7 @@ export function safeReadEnv(key: string): string {
 loadEnv({ path: `.env.${safeReadEnv("NODE_ENV")}`, quiet: true });
 
 const dataSourceObjectBase: Pick<DataSourceOptions, "entities"> = {
-  entities: [LogFile, Server, Message],
+  entities: [LogFile, Server, Message, User],
 };
 
 function getDataSourceOptions(): DataSourceOptions {
@@ -25,6 +28,8 @@ function getDataSourceOptions(): DataSourceOptions {
         ...dataSourceObjectBase,
         type: "postgres",
         url: safeReadEnv("DATABASE_URL"),
+        migrations: ["dist/migrations/postgres/*.js"],
+        migrationsRun: true,
         synchronize: false,
       };
 

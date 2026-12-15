@@ -1,5 +1,14 @@
 import { Transform, Type } from "class-transformer";
-import { IsInt, Min, Max, IsOptional, IsDate } from "class-validator";
+import {
+  IsInt,
+  Min,
+  Max,
+  IsOptional,
+  IsDate,
+  IsString,
+  MaxLength,
+  NotContains,
+} from "class-validator";
 export class MessagesQueryDTO {
   @Transform(({ value }) => Number(value))
   @IsOptional()
@@ -30,9 +39,14 @@ export class MessagesQueryDTO {
   @IsOptional()
   @IsDate()
   from?: Date;
-
   @Type(() => Date)
   @IsOptional()
   @IsDate()
   to?: Date;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @NotContains("\u0000", { message: "q must not contain null characters" })
+  q?: string;
 }

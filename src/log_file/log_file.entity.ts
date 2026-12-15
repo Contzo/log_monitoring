@@ -38,16 +38,16 @@ export class LogFile {
   @Column({ type: "bigint", default: 0, transformer: bigintToNumber })
   generation: number;
 
-  @CreateDateColumn()
+  @CreateDateColumn({ type: "timestamptz" })
   createdAt: Date;
 
-  @UpdateDateColumn()
+  @UpdateDateColumn({ type: "timestamptz" })
   updatedAt: Date;
 
-  @Column({ type: Date, nullable: true })
+  @Column({ type: "timestamptz", nullable: true })
   lastSuccessAt: Date | null;
 
-  @Column({ type: Date, nullable: true })
+  @Column({ type: "timestamptz", nullable: true })
   lastErrorAt: Date | null;
 
   @Column({ type: String, nullable: true })

@@ -29,9 +29,51 @@ GET {{host}}/messages?from=abc
 GET {{host}}/messages?limit=0
 
 ### Unknown file (expect 200, empty list, null cursor)
-GET {{host}}/messages?logFileId=3
+GET {{host}}/messages?logFileId=999
 
 ### Get all the messages from a server
 GET {{host}}/messages?serverId=2
 Content-Type: application/json
 
+### Limit not a number (expect 400)
+GET {{host}}/messages?limit=abc
+
+### Limit with trailing text (expect 400)
+GET {{host}}/messages?limit=12abc
+
+### Limit not an integer (expect 400)
+GET {{host}}/messages?limit=1.5
+
+### Limit above the max of 150 (expect 400)
+GET {{host}}/messages?limit=500
+
+### Repeated limit (expect 400)
+GET {{host}}/messages?limit=1&limit=2
+
+### Before a cursor (expect only ids below 10, at most 5)
+GET {{host}}/messages?limit=5&before=10
+
+### Paging, first page (note nextCursor)
+GET {{host}}/messages?limit=5
+
+### Paging, next page (set before to the previous nextCursor)
+GET {{host}}/messages?limit=5&before=7
+
+### Paging, last page (expect null cursor)
+GET {{host}}/messages?limit=5&before=2
+
+### From equal to to (expect 200, empty list)
+GET {{host}}/messages?from=2026-11-23T00:00:00Z&to=2026-11-23T00:00:00Z
+
+### Unknown param (expect 200, param ignored)
+GET {{host}}/messages?foo=bar
+
+### Unknown message (expect 404)
+GET {{host}}/messages/999999
+
+### Message id not a number (expect 400)
+GET {{host}}/messages/abc
+
+
+### Messageee with a tesct pattern (expect 200)
+GET {{host}}/messages?q=15_12_2026
