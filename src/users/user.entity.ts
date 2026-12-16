@@ -12,8 +12,16 @@ export class User {
   @PrimaryGeneratedColumn() // primary key decorator
   id: number;
 
-  @Column() // column decorator
-  email: string;
+  // Stored and searched in lower case, so "Alice" and "alice" are the same user.
+  // TypeORM applies the transformer to saved values and to `where` conditions.
+  @Column({
+    unique: true,
+    transformer: {
+      to: (value: unknown) => (typeof value === "string" ? value.toLowerCase() : value),
+      from: (value: string) => value,
+    },
+  })
+  username: string;
 
   @Column()
   password: string;

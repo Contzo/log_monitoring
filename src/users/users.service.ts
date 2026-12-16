@@ -1,16 +1,15 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Repository } from "typeorm";
 import { InjectRepository } from "@nestjs/typeorm";
 import { User } from "./user.entity.js";
-import { NotFoundException } from "@nestjs/common";
 import { generateHashedPassword } from "../common/generatePassword.js";
 
 @Injectable()
 export class UsersService {
   constructor(@InjectRepository(User) private repository: Repository<User>) {}
 
-  create(email: string, password: string) {
-    const user = this.repository.create({ email, password });
+  create(username: string, password: string) {
+    const user = this.repository.create({ username, password });
 
     return this.repository.save(user);
   }
@@ -20,9 +19,9 @@ export class UsersService {
     return this.repository.findOne({ where: { id } });
   }
 
-  // Find all the users with the matching email
-  find(email: string): Promise<User[] | []> {
-    return this.repository.find({ where: { email } });
+  // Find all the users with the matching username
+  find(username: string): Promise<User[] | []> {
+    return this.repository.find({ where: { username } });
   }
 
   // Update the user with the matching id
@@ -32,6 +31,12 @@ export class UsersService {
 
     if (!user) {
       throw new NotFoundException("User not found");
+    }
+    if (attrs.username) {
+      const [existing] = await this.find(attrs.username);
+      if (existing && existing.id !== id) {
+        throw new BadRequestException("Username already in use");
+      }
     }
     if (attrs.password) {
       attrs.password = await generateHashedPassword(attrs.password);

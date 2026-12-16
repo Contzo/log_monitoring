@@ -14,10 +14,10 @@ describe('UsersController', () => {
   beforeEach(async () => {
     usersArray = [];
     fakeUsersService = {
-      create: (email: string, password: string): Promise<User> => {
+      create: (username: string, password: string): Promise<User> => {
         const user = {
           id: Math.trunc(Math.random() * 19567),
-          email,
+          username,
           password,
         } as User;
         usersArray.push(user);
@@ -29,8 +29,8 @@ describe('UsersController', () => {
           usersArray.find((user) => user.id === id) ?? null,
         );
       },
-      find: (email: string): Promise<User[]> =>
-        Promise.resolve(usersArray.filter((user) => user.email === email)),
+      find: (username: string): Promise<User[]> =>
+        Promise.resolve(usersArray.filter((user) => user.username === username)),
       remove: (id: number) => {
         const user = usersArray.find((user) => user.id === id);
         if (user) {
@@ -49,9 +49,9 @@ describe('UsersController', () => {
     };
     fakeAuthService = {
       // signUp: () => {},
-      async signIn(email: string): Promise<User> {
+      async signIn(username: string): Promise<User> {
         const userService = module.get<UsersService>(UsersService);
-        const [user] = await userService.find(email);
+        const [user] = await userService.find(username);
         if (!user) {
           throw new Error('User not found');
         }
@@ -80,31 +80,31 @@ describe('UsersController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('findAllUsers returns a list of users with the given email', async () => {
+  it('findAllUsers returns a list of users with the given username', async () => {
     const typedfakeUsersService = module.get<UsersService>(UsersService);
-    await typedfakeUsersService.create('test@test.com', 'test');
+    await typedfakeUsersService.create('testuser', 'test');
 
-    const users = await controller.findAllUsers('test@test.com');
+    const users = await controller.findAllUsers({ username: 'testuser' });
     expect(users).toEqual(usersArray);
   });
 
   it('findUserById returns a user with the given id', async () => {
     const typedfakeUsersService = module.get<UsersService>(UsersService);
-    const { id } = await typedfakeUsersService.create('test@test.com', 'test');
+    const { id } = await typedfakeUsersService.create('testuser', 'test');
 
-    const user = await controller.findOne(id.toString());
+    const user = await controller.findOne(id);
     expect(user).toEqual(usersArray[0]);
   });
 
   it('Signs in with valid user', async () => {
     // ── Setup ────────────────────────────────
     const typedfakeUsersService = module.get<UsersService>(UsersService);
-    await typedfakeUsersService.create('test@test.com', 'test');
+    await typedfakeUsersService.create('testuser', 'test');
     const session = { userId: null }; // empty session
 
     // ── Act  ─────────────────────────────────
     const user = await controller.login(
-      { email: 'test@test.com', password: 'test' },
+      { username: 'testuser', password: 'test' },
       session,
     );
 

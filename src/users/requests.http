@@ -6,17 +6,17 @@ POST {{host}}/auth/signup
 Content-Type: application/json
 
 {
-  "email": "testLaurClaurTheBest100@test.com",
-  "password": "123456"
+  "username": "testuser",
+  "password": "1234567890"
 }
 
 ### Signin
 POST {{host}}/auth/signin
-sontent-Type: application/json
+Content-Type: application/json
 
 {
-  "email": "testLaurClaurTheBest100@test.com",
-  "password": "123456"
+  "username": "testuser",
+  "password": "1234567890"
 }
 
 ### Get the connected user
@@ -31,7 +31,7 @@ GET {{host}}/auth/1
 Content-Type: application/json
 
 ### Get all users
-GET {{host}}/auth?email=test@test.com
+GET {{host}}/auth?username=testuser
 Content-Type: application/json
 
 ### Delete user by id

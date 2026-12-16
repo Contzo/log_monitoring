@@ -10,6 +10,8 @@ import {
   NotFoundException,
   Session,
   UseGuards,
+  ParseIntPipe,
+  Req,
 } from "@nestjs/common";
 import { CreateUserDto } from "./dtos/create-user.dto.js";
 import { UsersService } from "./users.service.js";
@@ -21,6 +23,8 @@ import { CurrentUser } from "./decorators/current-user.decorator.js";
 import { User } from "./user.entity.js";
 import { Public } from "../guards/public.decorator.js";
 import { AdminGuard } from "../guards/admin.guard.js";
+import { type Request } from "express";
+import { GetUserDto } from "./dtos/get-user.dto.js";
 
 @Controller("auth")
 @Serialize(UserDto)
@@ -34,7 +38,7 @@ export class UsersController {
   @Post("signup")
   @UseGuards(AdminGuard)
   async createUser(@Body() body: CreateUserDto) {
-    const user = await this.authService.signUp(body.email, body.password);
+    const user = await this.authService.signUp(body.username, body.password);
     return user;
   }
 
@@ -42,7 +46,7 @@ export class UsersController {
   @Post("signin")
   @Public()
   async login(@Body() body: CreateUserDto, @Session() session: any) {
-    const user = await this.authService.signIn(body.email, body.password);
+    const user = await this.authService.signIn(body.username, body.password);
     session.userId = user.id;
     return user;
   }
@@ -53,38 +57,39 @@ export class UsersController {
   }
 
   @Post("/signout")
-  signOut(@Session() session: any) {
-    session.userId = null;
+  signOut(@Req() request: Request) {
+    request.session = null;
   }
+
   // /auth/:id
   @Get("/:id")
   @UseGuards(AdminGuard)
-  async findOne(@Param("id") id: string) {
-    const user = await this.usersService.findOne(parseInt(id));
+  async findOne(@Param("id", ParseIntPipe) id: number) {
+    const user = await this.usersService.findOne(id);
     if (!user) {
       throw new NotFoundException("User not found");
     }
     return user;
   }
 
-  // /auth?email=test@test.com
+  // /auth?username=alice
   @Get()
   @UseGuards(AdminGuard)
-  findAllUsers(@Query("email") email: string) {
-    return this.usersService.find(email);
+  findAllUsers(@Query() queryObject: GetUserDto) {
+    return this.usersService.find(queryObject.username);
   }
 
   // /auth/:id
   @Delete("/:id")
   @UseGuards(AdminGuard)
-  removeUser(@Param("id") id: string) {
-    return this.usersService.remove(parseInt(id));
+  removeUser(@Param("id", ParseIntPipe) id: number) {
+    return this.usersService.remove(id);
   }
 
   // /auth/:id
   @Patch("/:id")
   @UseGuards(AdminGuard)
-  updateUser(@Param("id") id: string, @Body() user: UpdateUserDto) {
-    return this.usersService.update(parseInt(id), user);
+  updateUser(@Param("id", ParseIntPipe) id: number, @Body() user: UpdateUserDto) {
+    return this.usersService.update(id, user);
   }
 }

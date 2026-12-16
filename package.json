@@ -1,10 +1,10 @@
 {
   "name": "log_monitoring",
   "version": "0.0.1",
-  "description": "",
-  "author": "",
   "private": true,
+  "description": "",
   "license": "UNLICENSED",
+  "author": "",
   "type": "module",
   "scripts": {
     "build": "nest build",
@@ -13,7 +13,7 @@
     "start": "nest start",
     "start:dev": "NODE_ENV=development nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "NODE ENV=production node dist/main",
+    "start:prod": "NODE_ENV=production node dist/main",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "test:watch": "vitest",
