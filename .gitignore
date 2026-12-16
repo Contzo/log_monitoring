@@ -5,6 +5,7 @@
 /log_files/nms_ciurel
 /log_files/nms_sabareni
 known_hosts.txt
+.env.development
 
 # TypeScript build cache
 *.tsbuildinfo
