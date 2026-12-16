@@ -13,6 +13,7 @@
     "start": "nest start",
     "start:dev": "NODE_ENV=development nest start --watch",
     "start:debug": "nest start --debug --watch",
+    "seed:admin": "npm run build && node dist/scripts/seed-admin.js",
     "start:prod": "NODE_ENV=production node dist/main",
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
