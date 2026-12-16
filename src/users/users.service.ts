@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { Repository } from 'typeorm';
-import { InjectRepository } from '@nestjs/typeorm';
-import { User } from './user.entity.js';
-import { NotFoundException } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
+import { Repository } from "typeorm";
+import { InjectRepository } from "@nestjs/typeorm";
+import { User } from "./user.entity.js";
+import { NotFoundException } from "@nestjs/common";
+import { generateHashedPassword } from "../common/generatePassword.js";
 
 @Injectable()
 export class UsersService {
@@ -30,7 +31,10 @@ export class UsersService {
     const user = await this.repository.findOne({ where: { id } });
 
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
+    }
+    if (attrs.password) {
+      attrs.password = await generateHashedPassword(attrs.password);
     }
     Object.assign(user, attrs); // update the user
     return this.repository.save(user);
@@ -41,7 +45,7 @@ export class UsersService {
     // find the user
     const user = await this.repository.findOne({ where: { id } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException("User not found");
     }
     await this.repository.remove(user);
   }
