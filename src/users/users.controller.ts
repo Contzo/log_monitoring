@@ -25,6 +25,7 @@ import { Public } from "../guards/public.decorator.js";
 import { AdminGuard } from "../guards/admin.guard.js";
 import { type Request } from "express";
 import { GetUserDto } from "./dtos/get-user.dto.js";
+import { Throttle } from "@nestjs/throttler";
 
 @Controller("auth")
 @Serialize(UserDto)
@@ -43,6 +44,7 @@ export class UsersController {
   }
 
   // /auth/login
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post("signin")
   @Public()
   async login(@Body() body: CreateUserDto, @Session() session: any) {

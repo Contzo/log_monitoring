@@ -5,6 +5,7 @@ import { Server } from "./server/server.entity.js";
 import { Message } from "./messages/message.entity.js";
 import pg from "pg";
 import { User } from "./users/user.entity.js";
+import { KeyWord } from "./keywords/keywords.entity.js";
 
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 export function safeReadEnv(key: string): string {
@@ -18,7 +19,7 @@ export function safeReadEnv(key: string): string {
 loadEnv({ path: `.env.${safeReadEnv("NODE_ENV")}`, quiet: true });
 
 const dataSourceObjectBase: Pick<DataSourceOptions, "entities"> = {
-  entities: [LogFile, Server, Message, User],
+  entities: [LogFile, Server, Message, User, KeyWord],
 };
 
 function getDataSourceOptions(): DataSourceOptions {

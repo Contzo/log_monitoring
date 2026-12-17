@@ -15,7 +15,7 @@ POST {{host}}/auth/signin
 Content-Type: application/json
 
 {
-  "username": "admin",
+  "username": "LaurTheClaur",
   "password": "1234567890"
 }
 

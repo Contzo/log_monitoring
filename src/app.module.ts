@@ -14,6 +14,8 @@ import cookieSession from "cookie-session";
 import { UsersModule } from "./users/users.module.js";
 import { AuthGuard } from "./guards/auth.guard.js";
 import { safeReadEnv } from "./data-source.js";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { KeywordsModule } from './keywords/keywords.module.js';
 
 const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -25,6 +27,14 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
       isGlobal: true,
       envFilePath: `.env.${process.env.NODE_ENV}`,
     }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 100,
+        },
+      ],
+    }),
 
     // ── Own Modules ──────────────────────────
     PollModule,
@@ -33,6 +43,7 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
     SshModule,
     MessagesModule,
     UsersModule,
+    KeywordsModule,
   ],
   controllers: [AppController],
   providers: [
@@ -43,6 +54,10 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
         whitelist: true,
         transform: true,
       }),
+    },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_GUARD,
