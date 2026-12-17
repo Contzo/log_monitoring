@@ -6,6 +6,8 @@
 /log_files/nms_sabareni
 known_hosts.txt
 .env.development
+.env.test
+.env.production
 
 # TypeScript build cache
 *.tsbuildinfo

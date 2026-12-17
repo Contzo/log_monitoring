@@ -7,12 +7,15 @@ import { LogFileModule } from "./log_file/log_file.module.js";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { dataSourceOptions } from "./data-source.js";
 import { ServerModule } from "./server/server.module.js";
-import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ConfigModule } from "@nestjs/config";
 import { SshModule } from "./ssh/ssh.module.js";
 import { MessagesModule } from "./messages/messages.module.js";
 import cookieSession from "cookie-session";
 import { UsersModule } from "./users/users.module.js";
 import { AuthGuard } from "./guards/auth.guard.js";
+import { safeReadEnv } from "./data-source.js";
+
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 @Module({
   imports: [
@@ -48,12 +51,15 @@ import { AuthGuard } from "./guards/auth.guard.js";
   ],
 })
 export class AppModule {
-  constructor(private readonly config: ConfigService) {}
+  constructor() {}
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(
         cookieSession({
-          keys: [this.config.get<string>("COOKIE_KEY")!],
+          keys: [safeReadEnv("COOKIE_KEY")],
+          sameSite: "lax",
+          secure: safeReadEnv("NODE_ENV") === "production",
+          maxAge: SESSION_MAX_AGE_MS,
         }),
       )
       .forRoutes("*");
