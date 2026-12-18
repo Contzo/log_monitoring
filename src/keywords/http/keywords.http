@@ -1,0 +1,68 @@
+@host = http://localhost:3000
+
+### Sign in first (the session cookie is reused by the requests below).
+### Use an admin for POST/DELETE; a non-admin should get 403 on those.
+POST {{host}}/auth/signin
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "1234567890"
+}
+
+### Get all keywords (any logged-in user)
+GET {{host}}/keywords
+
+### Add a keyword (admin)
+POST {{host}}/keywords
+Content-Type: application/json
+
+{
+  "keyword": "error",
+  "severity": "high"
+}
+
+### Add a keyword, mixed case + spaces (stored/returned as "warning")
+POST {{host}}/keywords
+Content-Type: application/json
+
+{
+  "keyword": "  Warning ",
+  "severity": "medium"
+}
+
+### Duplicate keyword (expect 409)
+POST {{host}}/keywords
+Content-Type: application/json
+
+{
+  "keyword": "ERROR",
+  "severity": "low"
+}
+
+### Invalid severity (expect 400)
+POST {{host}}/keywords
+Content-Type: application/json
+
+{
+  "keyword": "timeout",
+  "severity": "critical"
+}
+
+### Empty keyword (expect 400)
+POST {{host}}/keywords
+Content-Type: application/json
+
+{
+  "keyword": "   ",
+  "severity": "low"
+}
+
+### Delete a keyword by id (admin, expect 204)
+DELETE {{host}}/keywords/1
+
+### Delete a missing keyword (expect 404)
+DELETE {{host}}/keywords/9999
+
+### Not logged in (sign out first, then expect 401)
+POST {{host}}/auth/signout

@@ -1,7 +1,7 @@
 import { Entity, Column, PrimaryGeneratedColumn, CreateDateColumn } from "typeorm";
 
-const SEVERITIES = ["low", "medium", "high"] as const;
-type Severity = (typeof SEVERITIES)[number];
+export const SEVERITIES = ["low", "medium", "high"] as const;
+export type Severity = (typeof SEVERITIES)[number];
 
 @Entity()
 export class KeyWord {
