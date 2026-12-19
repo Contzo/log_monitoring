@@ -6,6 +6,7 @@ import { decideCursor } from "./cursor-decision.js";
 import { parseCompleteLines, ParsedLine } from "./parse-lines.js";
 import { logError } from "../common/errorHandlers.js";
 import { MessagesService } from "../messages/messages.service.js";
+import { MessageEvents } from "../messages/message-events.service.js";
 import { DataSource } from "typeorm";
 import { MAX_BYTES_PER_POLL } from "./RemoteLogReader.service.js";
 import { LogFile } from "../log_file/log_file.entity.js";
@@ -33,6 +34,7 @@ export class PollService {
     private readonly remoteLogReaderService: RemoteLogReaderService,
     private readonly messagesService: MessagesService,
     private readonly dataSource: DataSource,
+    private readonly messageEvents: MessageEvents,
   ) {
     this.loops = new Map();
   }
@@ -178,11 +180,19 @@ export class PollService {
   }
 
   private async commit(logFile: LogFile, cursor: LogFileCursor, lines: ParsedLine[]) {
-    await this.dataSource.transaction(async (manager) => {
-      await this.messagesService.insertBatch(logFile.id, cursor.generation, lines, manager);
+    const inserted = await this.dataSource.transaction(async (manager) => {
+      const rows = await this.messagesService.insertBatch(
+        logFile.id,
+        cursor.generation,
+        lines,
+        manager,
+      );
       await this.logFileService.saveCursor(logFile.id, cursor, manager);
       await this.logFileService.updateSuccess(logFile.id, manager);
+      return rows;
     });
+    // After the commit, so clients never see messages that were rolled back
+    inserted.forEach((message) => this.messageEvents.emit(message));
     if (cursor.generation !== logFile.generation) {
       this.pollLogger.log(
         `Cursor reset for file ${logFile.id} (${logFile.logPath}): now generation ${cursor.generation}`,

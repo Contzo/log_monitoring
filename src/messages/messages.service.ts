@@ -10,6 +10,8 @@ export interface MessagesEnvelope {
   nextCursor: number | null;
 }
 
+export type InsertedMessage = Pick<Message, "id" | "text" | "logFileId" | "createdAt">;
+
 @Injectable()
 export class MessagesService {
   constructor(@InjectRepository(Message) private readonly messageRepository: Repository<Message>) {}
@@ -79,20 +81,26 @@ export class MessagesService {
     generation: number,
     lines: ParsedLine[],
     manager?: EntityManager,
-  ): Promise<void> {
-    if (lines.length === 0) return;
+  ): Promise<InsertedMessage[]> {
+    if (lines.length === 0) return [];
     const repository = this.repository(manager);
     const messages = lines.map((line): Omit<Message, "id" | "logFile" | "createdAt"> => {
       return { text: line.content, startOffset: line.startOffset, generation, logFileId };
     });
 
-    await repository
+    const result = await repository
       .createQueryBuilder()
       .insert()
       .into(Message)
       .values(messages)
       .orIgnore()
+      .returning(["id", "text", "logFileId", "createdAt"])
+      .updateEntity(false) // skipped duplicates would shift TypeORM's index-based mapping
       .execute();
+
+    // Only the rows really inserted; RETURNING does not guarantee their order
+    const rows = result.raw as InsertedMessage[];
+    return rows.sort((a, b) => a.id - b.id);
   }
 
   /*//////////////////////////////////////////////////////////////

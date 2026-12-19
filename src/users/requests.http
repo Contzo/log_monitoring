@@ -6,7 +6,7 @@ POST {{host}}/auth/signup
 Content-Type: application/json
 
 {
-  "username": "testuser",
+  "username": "LaurTheClaur",
   "password": "1234567890"
 }
 
