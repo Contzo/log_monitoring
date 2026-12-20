@@ -16,7 +16,7 @@ export class RemoteCommandError extends Error {
   }
 }
 
-const MAX_STDERR_IN_MESSAGE = 300;
+export const MAX_STDERR_IN_MESSAGE = 300;
 
 export function stdoutText(result: ExecResult): string {
   return result.stdout.toString("utf8");

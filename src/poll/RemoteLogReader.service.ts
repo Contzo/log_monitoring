@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { SshService, type SshConfig } from "../ssh/ssh.service.js";
 import { LogFile } from "../log_file/log_file.entity.js";
-import { assertSuccess } from "../ssh/exec-result.js";
+import { assertSuccess, stderrText, MAX_STDERR_IN_MESSAGE } from "../ssh/exec-result.js";
+import { RemoteCommandError } from "../ssh/exec-result.js";
 
 export const MAX_BYTES_PER_POLL = 65536;
 
@@ -42,6 +43,10 @@ export class RemoteLogReaderService {
       `tail -c +${from + 1} -- ${quotedLogPath} | head -c ${MAX_BYTES_PER_POLL}`,
     );
     assertSuccess(result);
+    if (result.stdout.length === 0 && result.stderr.length > 0) {
+      const reason = stderrText(result).trim().slice(0, MAX_STDERR_IN_MESSAGE);
+      throw new RemoteCommandError(`Could not read ${logFile.logPath}: ${reason}`, result);
+    }
     return result.stdout;
   }
 
