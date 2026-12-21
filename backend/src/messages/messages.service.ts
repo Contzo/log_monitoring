@@ -28,6 +28,7 @@ export class MessagesService {
   async find({
     logFileId,
     before,
+    after,
     limit,
     to,
     from,
@@ -41,6 +42,10 @@ export class MessagesService {
     }
     if (before !== undefined) {
       qb.andWhere("message.id < :before", { before });
+    }
+
+    if (after !== undefined) {
+      qb.andWhere("message.id > :after", { after });
     }
     if (from !== undefined) {
       if (to !== undefined && from > to)

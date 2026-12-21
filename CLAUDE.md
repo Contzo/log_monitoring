@@ -33,7 +33,7 @@ An earlier idea was a push script on the monitored server. That was dropped beca
                   poll every few seconds         │  ▲
                                                  │  │ REST (history)
                                                  ▼  │
-                                         real-time stream ──> Next.js frontend
+                                         SSE stream ──> SolidJS frontend
 ```
 
 ### Ingestion: polling over SSH with a byte-offset cursor
@@ -75,7 +75,8 @@ An earlier idea was a push script on the monitored server. That was dropped beca
   - File-level errors (`RemoteCommandError`: the server answered but the command failed, e.g. missing file) are only logged for now. Add a per-file status on `LogFile` later if the UI needs them.
   - **Settle the connection promise first** (resolve/reject), then write the status **fire-and-forget**. The status write catches and logs its own errors and **never rethrows**: nobody awaits it, so a rethrow would be an unhandled rejection and crash Node. A failed status write must never block or break the connection.
   - Not yet recorded: a connection closing without an `error` event, and exec-level failures (channel open error, command timeout).
-  - **Open:** `lastSuccessAt` is currently set once per connect (connections persist), so it really means "last connected at". Either rename it or also update it on successful commands (throttled). `lastError` is never cleared: the UI must compare `lastErrorAt` with `lastSuccessAt`, or clear it on success. Decide before building the UI.
+  - **Open:** `lastSuccessAt` is currently set once per connect (connections persist), so it really means "last connected at". Either rename it or also update it on successful commands (throttled).
+  - `lastError` is cleared (`null`) on every successful connect, so the UI only checks `lastError`. `lastErrorAt` is kept as history. `LogFile` works the same way.
 - **Module wiring:** `SshModule` imports `ServerModule` (for `ServerService`); `ServerModule` must not import `SshModule` (that would be circular). Modules go in `imports`, never in `providers`.
 - **Error handling rule:** catch where you can handle the error; otherwise let it propagate. Rethrow only if the caller awaits and can act differently. A layer that catches only to record something must rethrow; a fire-and-forget function must handle every error itself. The poll cycle's `try/catch` is the boundary for a cycle.
 - **Logging:** Nest's built-in `Logger` (`@nestjs/common`), one `private readonly logger` per class with `ClassName.name` as context (no manual brackets; Nest adds them).
@@ -101,9 +102,10 @@ An earlier idea was a push script on the monitored server. That was dropped beca
   - Index for time-range queries: received-at, or `(logFileId, receivedAt)` if queries mostly filter by file.
   - Consider a bigint primary key if volume gets high.
 
-### Frontend: Next.js (App Router)
+### Frontend: SolidJS (decided, replaces the earlier Next.js plan)
 - Simple UI: a live view of incoming messages and a view to browse stored messages.
-- I'm not interested in Next.js server-side features beyond the App Router basics. Keep it simple and mostly client-driven.
+- Client-side only: no server-side rendering. Keep it simple.
+- The browser should see a single origin (dev server proxy in development, reverse proxy in production), so the session cookie and `EventSource` work without CORS.
 
 ### Security
 - Dedicated, read-only SSH key and user for this app (not my personal key). If the server owner allows it, restrict the key to the specific read commands.
@@ -116,13 +118,13 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 
 ## Open decisions (discuss with me before assuming)
 
-1. **Real-time transport** to the browser: Server-Sent Events vs WebSocket (Nest supports both) and how the poller notifies that layer after a commit.
+1. ~~Real-time transport~~: decided, Server-Sent Events (`GET /messages/stream`). The poller emits to `MessageEvents` after the transaction commits.
 2. ~~ORM/DB access~~: decided, TypeORM (see Database).
 3. ~~Log rotation~~: decided, accept the gap (see Ingestion, Rotation/truncation).
 4. ~~First connection behavior~~: decided, backfill from byte 0 (see Ingestion).
 5. **Poll interval** (1 to 3 s feels live) and the **max bytes per poll** cap.
 6. **Log line format:** raw text vs parsing into structured fields (timestamp, level, text); confirm one message per line.
-7. **Schema details (remaining):** the cursor lives on `LogFile` and the message key is decided (see Database). `Message` `onDelete` is decided (CASCADE). Still open: the indexes (`(logFileId, id)` first, then a `createdAt` one if date-range queries need it), the bigint primary key (`Message.id` is currently a 32-bit int), and the meaning of `lastSuccessAt`/`lastError`.
+7. **Schema details (remaining):** the cursor lives on `LogFile` and the message key is decided (see Database). `Message` `onDelete` is decided (CASCADE). Still open: the indexes (`(logFileId, id)` first, then a `createdAt` one if date-range queries need it), the bigint primary key (`Message.id` is currently a 32-bit int), and the meaning of `lastSuccessAt`.
 8. **Retention:** how long messages are kept; archiving or partitioning if needed.
 9. **Credential management** for SSH keys in config/Docker, and **authentication** for the web UI/API if needed.
 10. **Monorepo vs separate folders** for backend and frontend.

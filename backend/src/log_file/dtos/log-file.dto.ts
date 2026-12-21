@@ -19,4 +19,13 @@ export class LogFileDTO {
 
   @Expose()
   updatedAt: Date;
+
+  @Expose()
+  lastSuccessAt: Date | null;
+
+  @Expose()
+  lastErrorAt: Date | null;
+
+  @Expose()
+  lastError: string | null;
 }

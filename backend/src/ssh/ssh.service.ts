@@ -98,7 +98,7 @@ export class SshService implements OnApplicationShutdown {
       client.on("ready", async () => {
         this.sshLoger.log(`Connected to server: ${serverId}`);
         resolve(client);
-        await this.updateServer(serverId, { lastSuccessAt: new Date() });
+        await this.updateServer(serverId, { lastSuccessAt: new Date(), lastError: null });
       });
       client.on("error", async (err) => {
         this.sshLoger.error(`SSH error on server ${serverId}:`, err.stack);

@@ -35,6 +35,12 @@ export class MessagesQueryDTO {
   @Min(1)
   before?: number;
 
+  @Transform(({ value }) => Number(value))
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  after?: number;
+
   @Type(() => Date)
   @IsOptional()
   @IsDate()
