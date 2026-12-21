@@ -41,9 +41,9 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 - **Per-log-file cursor**, stored on the `LogFile` row: `(inode, byteOffset, generation)`. `byteOffset` = number of bytes of the file already consumed and stored, i.e. where the next unread line begins. `generation` = which version of the file the cursor is in (see Idempotency).
 - **One poll cycle** (per log file):
   1. Remote `stat` returns current inode and size.
-  2. `decideCursor` (pure, `src/poll/cursor-decision.ts`) compares with the cursor and returns `nothing`, `read from offset`, or `reset from 0` (no inode yet, inode changed, or size < offset).
+  2. `decideCursor` (pure, `backend/src/poll/cursor-decision.ts`) compares with the cursor and returns `nothing`, `read from offset`, or `reset from 0` (no inode yet, inode changed, or size < offset).
   3. Fetch only new bytes **from the decision's `from`** (not the stored offset, which is stale on a reset), as a raw `Buffer`. `tail -c +N` is **1-indexed**, so request `from + 1`; cap with `head -c MAX_BYTES_PER_POLL`.
-  4. `parseCompleteLines(chunk, from)` (pure, `src/poll/parse-lines.ts`) keeps only **complete lines**: cut at the last `\n`; the trailing partial line is not consumed and is re-read next poll.
+  4. `parseCompleteLines(chunk, from)` (pure, `backend/src/poll/parse-lines.ts`) keeps only **complete lines**: cut at the last `\n`; the trailing partial line is not consumed and is re-read next poll.
   5. In **one DB transaction**: insert the messages (skip on conflict), then save the cursor: inode from `stat`, **new offset = `from` + bytes consumed** (NOT the file size, NOT old offset + consumed), and generation (+1 on reset, unchanged on read). Inode, offset and generation are always saved together in one update.
 - **Work in bytes, not characters.** Offsets are bytes. Cut and count on the `Buffer` (`ExecResult.stdout`); decode each complete line to a string only after cutting. Do not accept a string in the parser: `.length` counts UTF-16 units, and decoding invalid UTF-8 turns 1 byte into a 3-byte U+FFFD, so the cursor would drift.
 - **Parser rules:** empty lines are skipped but their bytes still count as consumed; a trailing `\r` is stripped from the content but counted. No `\n` in the chunk means 0 bytes consumed.
@@ -82,18 +82,18 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 - **Logging:** Nest's built-in `Logger` (`@nestjs/common`), one `private readonly logger` per class with `ClassName.name` as context (no manual brackets; Nest adds them).
   - The last string argument of `log`/`warn`/`debug` is the **context**, and the second argument of `error` is the **stack**: put values into the message with template strings, never as extra arguments.
   - Levels: `debug` for per-poll noise (cursor decision, parsed lines); `log` for rare events (loop start/stop, connect, reset); `warn` for recoverable problems; `error` for failed cycles, with the stack.
-  - Shared helper in `src/common/` for logging an `unknown` caught error (message + stack, with a caller-supplied message prefix). Kept as a function rather than a `Logger` subclass. Don't override `Logger.error`.
+  - Shared helper in `backend/src/common/` for logging an `unknown` caught error (message + stack, with a caller-supplied message prefix). Kept as a function rather than a `Logger` subclass. Don't override `Logger.error`.
   - Level filtering via the `logger` option of `NestFactory.create`, driven by an env variable.
   - Never log `SshConfig` (it contains the password).
-- Keep the **line parser a pure function** (bytes in; messages with start offsets plus consumed byte count out) so the trickiest logic is testable without SSH or a DB. Done: `parseCompleteLines` in `src/poll/parse-lines.ts`.
+- Keep the **line parser a pure function** (bytes in; messages with start offsets plus consumed byte count out) so the trickiest logic is testable without SSH or a DB. Done: `parseCompleteLines` in `backend/src/poll/parse-lines.ts`.
 - Also serves historical queries (filtering, pagination) and pushes new messages to clients in real time.
 - Run a **single backend instance** for now. Two instances would both poll every server (the unique key prevents duplicate rows but work and cursor updates would collide). Later options: Postgres advisory lock per server, or a separate poller container.
 
 ### Database: PostgreSQL (TypeORM)
-- **ORM: TypeORM** (in use). Dev runs on SQLite with `synchronize: true`; Postgres runs with `synchronize: false` and needs migrations. Every entity must be listed in `entities` in `src/data-source.ts`.
+- **ORM: TypeORM** (in use). Dev runs on SQLite with `synchronize: true`; Postgres runs with `synchronize: false` and needs migrations. Every entity must be listed in `entities` in `backend/src/data-source.ts`.
 - **Server:** config + connection status (`lastSuccessAt`, `lastErrorAt`, `lastError`).
 - **LogFile:** belongs to a server (`serverId`, `onDelete: CASCADE`), unique `(server, logPath)`, `isEnabled`, and the cursor: `inode` (nullable string, compared for equality only), `byteOffset` (bigint with `bigintToNumber`), `generation` (to add; starts at 0, +1 on every reset).
-- **Message** (in progress, `src/messages/message.entity.ts`):
+- **Message** (in progress, `backend/src/messages/message.entity.ts`):
   - explicit `logFileId` FK column (like `LogFile.serverId`), not nullable; `onDelete: "CASCADE"` (decided: deleting a log file deletes its messages).
   - `generation` and `startOffset` (bigint with `bigintToNumber`: offsets pass 2.1 billion once a file is over 2 GB; Postgres returns bigint as a string).
   - content as `text` (one decoded line).
@@ -105,6 +105,7 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 ### Frontend: SolidJS (decided, replaces the earlier Next.js plan)
 - Simple UI: a live view of incoming messages and a view to browse stored messages.
 - Client-side only: no server-side rendering. Keep it simple.
+- **Designs:** mockups are in `frontend/designs/`; the list of screens, style values and UI behaviour rules are in `frontend/CLAUDE.md`. Read it before any UI work.
 - The browser should see a single origin (dev server proxy in development, reverse proxy in production), so the session cookie and `EventSource` work without CORS.
 
 ### Security
@@ -127,13 +128,13 @@ An earlier idea was a push script on the monitored server. That was dropped beca
 7. **Schema details (remaining):** the cursor lives on `LogFile` and the message key is decided (see Database). `Message` `onDelete` is decided (CASCADE). Still open: the indexes (`(logFileId, id)` first, then a `createdAt` one if date-range queries need it), the bigint primary key (`Message.id` is currently a 32-bit int), and the meaning of `lastSuccessAt`.
 8. **Retention:** how long messages are kept; archiving or partitioning if needed.
 9. **Credential management** for SSH keys in config/Docker, and **authentication** for the web UI/API if needed.
-10. **Monorepo vs separate folders** for backend and frontend.
+10. ~~Monorepo vs separate folders~~: decided, one repo with `backend/` and `frontend/`, each with its own `package.json` (no workspaces). Run each app's commands from its own folder.
 
 ## Conventions
 
 - TypeScript throughout (backend and frontend).
 - Follow NestJS idioms: modules, controllers, providers/services, DTOs with validation.
-- Keep backend and frontend as separate apps (monorepo or separate folders; to be decided).
+- Keep backend and frontend as separate apps (`backend/` and `frontend/` in this repo).
 - Don't add new dependencies without telling me what they are for and what the alternative is.
 - Never commit secrets. Use `.env` files locally and keep them out of git.
 
