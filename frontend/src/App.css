@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+/* Design tokens from designs/11. Style sheet.png */
+@theme {
+  /* Accent */
+  --color-accent: #2f5da7;
+  --color-accent-hover: #264d8c;
+
+  /* Backgrounds */
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-selected: #eaf0f9;
+  --color-hover: #f3f6fb;
+
+  /* Borders */
+  --color-line: #dde1e7;
+  --color-line-row: #e8ebef;
+  --color-line-control: #c9ced7;
+
+  /* Text */
+  --color-ink: #1f2733;
+  --color-ink-secondary: #5a6372;
+  --color-ink-disabled: #8c94a1;
+
+  /* Status and severity: text colour + badge fill */
+  --color-healthy: #2a6440;
+  --color-healthy-fill: #e8f3ec;
+  --color-medium: #7d5200;
+  --color-medium-fill: #fbf1dc;
+  --color-danger: #a12e29;
+  --color-danger-hover: #882621; /* no hex in the style sheet: sampled from the image */
+  --color-danger-fill: #fbeae9;
+  --color-low: #4a5260;
+  --color-low-fill: #eef0f3;
+
+  /* Fonts: override Tailwind's font-sans and font-mono */
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Tables and controls, 13/20: the only size Tailwind doesn't have */
+  --text-control: 0.8125rem;
+  --text-control--line-height: 1.25rem;
+}
