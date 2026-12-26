@@ -1,5 +1,4 @@
 import { Title } from "@solidjs/meta";
-import Counter from "../components/Counter";
 import logo from "../logo.svg";
 
 export default function Home() {
@@ -13,7 +12,6 @@ export default function Home() {
       />
       <h1 class="my-4 text-4xl font-bold">Hello Solid!</h1>
       <div class="w-md h-md bg-accent">test</div>
-      <Counter />
       <p class="my-4">
         Edit <code>src/routes/index.tsx</code> and save to reload.
       </p>

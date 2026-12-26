@@ -4,7 +4,9 @@ import "@fontsource/ibm-plex-sans/600.css"; // font-semibold
 import "@fontsource/ibm-plex-mono/400.css"; // log text, paths, IPs
 
 import { Title } from "@solidjs/meta";
-import { Loading } from "solid-js";
+import { Errored, Loading } from "solid-js";
+import ErrorFallback from "./components/ui/ErrorFallback";
+import LoadingSignal from "./components/ui/LoadingSignal";
 import { Router } from "./router";
 import "./App.css";
 
@@ -14,7 +16,24 @@ export default function App() {
       {(props) => (
         <>
           <Title>Log Monitor</Title>
-          <Loading fallback={<main class="px-4 py-12">Loading…</main>}>{props.children}</Loading>
+          {/* Whole screen: the current user and the login check */}
+          <Errored
+            fallback={(error, reset) => (
+              <main class="min-h-screen bg-page p-6">
+                <ErrorFallback error={error()} onRetry={reset} />
+              </main>
+            )}
+          >
+            <Loading
+              fallback={
+                <main class="flex min-h-screen items-center justify-center bg-page">
+                  <LoadingSignal />
+                </main>
+              }
+            >
+              {props.children}
+            </Loading>
+          </Errored>
         </>
       )}
     </Router>

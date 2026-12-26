@@ -40,4 +40,32 @@
   /* Tables and controls, 13/20: the only size Tailwind doesn't have */
   --text-control: 0.8125rem;
   --text-control--line-height: 1.25rem;
+
+  /* Loading animation (LoadingSignal.tsx) */
+  --animate-signal: signal 1.4s ease-in-out infinite backwards;
+  --animate-appear: appear 200ms ease-out 150ms backwards; /* the delay hides it on fast loads */
+
+  @keyframes signal {
+    0%,
+    70%,
+    100% {
+      opacity: 0.15;
+    }
+    25% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* Keep the picture but stop the pulsing for people who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-signal {
+    animation: none;
+  }
 }

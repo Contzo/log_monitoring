@@ -1,5 +1,5 @@
 import { ComponentProps } from "@solidjs/web";
-import { Field, FieldInput, FieldLabel } from "../lib/ui/Field";
+import { Field, FieldInput, FieldLabel } from "../../lib/ui/Field";
 import { omit } from "solid-js";
 
 type TextFieldProps = Omit<ComponentProps<"input">, "class" | "id"> & { labelText: string };

@@ -1,8 +1,11 @@
-import { useNavigate } from "@solidjs/router";
-import { createSignal, Show } from "solid-js";
-import ErrorBanner from "../components/ErrorBanner";
-import PrimaryButton from "../components/PrimaryButton";
-import TextField from "../components/TextField";
+import { revalidate, useNavigate } from "@solidjs/router";
+import { createMemo, createSignal, Show } from "solid-js";
+import ErrorBanner from "../components/ui/ErrorBanner";
+import PrimaryButton from "../components/ui/PrimaryButton";
+import TextField from "../components/ui/TextField";
+import Logo from "../components/ui/Logo";
+import { paths } from "../router";
+import { checkGuest, getCurrentUser } from "../contexts/UserContext";
 
 interface LoginCredentials {
   username: string;
@@ -12,14 +15,15 @@ interface LoginCredentials {
 type FormSubmitEvent = SubmitEvent & { currentTarget: HTMLFormElement };
 
 function getErrorMessage(status: number) {
-  // The backend validates the password length first, so a short one gives a 400
   if (status === 400 || status === 401) return "Wrong username or password.";
   if (status === 429) return "Too many attempts. Try again in a minute.";
-  return "Could not reach the server. Try again.";
+  if (status === 500) return "Could not reach the server. Try again.";
+  return "Something went wrong";
 }
 
 export default function Login() {
   const navigate = useNavigate();
+  const isGuest = createMemo(() => checkGuest());
   const [error, setError] = createSignal<string | null>(null);
   const [pending, setPending] = createSignal(false);
 
@@ -44,9 +48,8 @@ export default function Login() {
         setError(getErrorMessage(response.status));
         return;
       }
-      const data = await response.json();
-      console.log("response: ", data);
-      navigate("/");
+      revalidate(getCurrentUser.key);
+      navigate(paths.logs());
     } catch {
       setError("Could not reach the server. Try again.");
     } finally {
@@ -54,20 +57,25 @@ export default function Login() {
     }
   };
   return (
-    <main class="flex items-center justify-center bg-page min-h-screen">
-      <div class="w-90 rounded-md border border-line-control bg-surface p-6 flex  flex-col gap-4">
-        <h1 class="text-center text-xl font-semibold">Log Monitor</h1>
-        <Show when={error()}>
-          <ErrorBanner>{error()}</ErrorBanner>
-        </Show>
-        <form class="flex flex-col gap-4" onSubmit={handleSubmit}>
-          <TextField labelText="Username" type="text" name="username" />
-          <TextField labelText="Password" type="password" name="password" />
-          <PrimaryButton type="submit" disabled={pending()}>
-            Sign in
-          </PrimaryButton>
-        </form>
-      </div>
-    </main>
+    <Show when={isGuest()}>
+      <main class="flex items-center justify-center bg-page min-h-screen">
+        <div class="w-90 rounded-md border border-line-control bg-surface p-6 flex  flex-col gap-4">
+          <div class="flex gap-2 justify-center items-center">
+            <Logo />
+            <h1 class="text-center text-xl font-semibold">Log Monitor</h1>
+          </div>
+          <Show when={error()}>
+            <ErrorBanner role="alert">{error()}</ErrorBanner>
+          </Show>
+          <form class="flex flex-col gap-4" onSubmit={handleSubmit} method="post">
+            <TextField labelText="Username" type="text" name="username" />
+            <TextField labelText="Password" type="password" name="password" />
+            <PrimaryButton type="submit" disabled={pending()}>
+              Sign in
+            </PrimaryButton>
+          </form>
+        </div>
+      </main>
+    </Show>
   );
 }
