@@ -1,7 +1,10 @@
-import { For } from "solid-js";
+import { revalidate, useNavigate } from "@solidjs/router";
+import { createSignal, For, Show } from "solid-js";
+import ErrorBanner from "../ui/ErrorBanner";
 import Logo from "../ui/Logo";
 import SecondaryButton from "../ui/SecondaryButton";
-import { useUserContext } from "../../contexts/UserContext";
+import { checkGuest, getCurrentUser, useUserContext } from "../../contexts/UserContext";
+import { paths } from "../../router";
 
 const links = [
   { href: "/logs", label: "Logs" },
@@ -12,6 +15,29 @@ const links = [
 
 export default function SideBar() {
   const user = useUserContext();
+  const navigate = useNavigate();
+  const [pending, setPending] = createSignal(false);
+  const [error, setError] = createSignal<string | null>(null);
+
+  const handleLogOut = async () => {
+    setError(null);
+    setPending(true);
+    try {
+      const response = await fetch("/api/auth/signout", { method: "POST" });
+      // 401 means the session had already expired, so the user is signed out
+      if (!response.ok && response.status !== 401) {
+        setError("Could not sign out. Try again.");
+        return;
+      }
+      revalidate([getCurrentUser.key, checkGuest.key]);
+      navigate(paths.login(), { replace: true });
+    } catch {
+      setError("Could not reach the server. Try again.");
+    } finally {
+      setPending(false);
+    }
+  };
+
   return (
     <div class="min-h-screen w-55 bg-surface px-3 py-4 flex flex-col justify-between border-l border-line">
       <div>
@@ -36,12 +62,19 @@ export default function SideBar() {
           </ul>
         </nav>
       </div>
-      <div class="flex items-center justify-between gap-2 border-line border-t px-1 pt-4">
-        <div class="min-w-0">
-          <p class="truncate text-sm text-ink font-semibold">{user().username}</p>
-          <p class="text-ink-secondary text-xs">{user().admin ? "Admin" : "User"}</p>
+      <div>
+        <Show when={error()}>
+          <ErrorBanner role="alert">{error()}</ErrorBanner>
+        </Show>
+        <div class="flex items-center justify-between gap-2 border-line border-t px-1 pt-4">
+          <div class="min-w-0">
+            <p class="truncate text-sm text-ink font-semibold">{user().username}</p>
+            <p class="text-ink-secondary text-xs">{user().admin ? "Admin" : "User"}</p>
+          </div>
+          <SecondaryButton type="button" onClick={handleLogOut} disabled={pending()}>
+            Sign out
+          </SecondaryButton>
         </div>
-        <SecondaryButton type="button">Sign out</SecondaryButton>
       </div>
     </div>
   );
