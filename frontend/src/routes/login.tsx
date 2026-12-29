@@ -5,7 +5,7 @@ import PrimaryButton from "../components/ui/PrimaryButton";
 import TextField from "../components/ui/TextField";
 import Logo from "../components/ui/Logo";
 import { paths } from "../router";
-import { checkGuest, getCurrentUser } from "../contexts/UserContext";
+import { checkGuest, getCurrentUser } from "../data/user";
 
 interface LoginCredentials {
   username: string;

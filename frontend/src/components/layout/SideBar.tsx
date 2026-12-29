@@ -3,8 +3,10 @@ import { createSignal, For, Show } from "solid-js";
 import ErrorBanner from "../ui/ErrorBanner";
 import Logo from "../ui/Logo";
 import SecondaryButton from "../ui/SecondaryButton";
-import { checkGuest, getCurrentUser, useUserContext } from "../../contexts/UserContext";
+import { useUserContext } from "../../contexts/UserContext";
 import { paths } from "../../router";
+import { checkGuest, getCurrentUser, signOut } from "../../data/user";
+import { ApiError } from "../../lib/ApiError";
 
 const links = [
   { href: "/logs", label: "Logs" },
@@ -23,16 +25,11 @@ export default function SideBar() {
     setError(null);
     setPending(true);
     try {
-      const response = await fetch("/api/auth/signout", { method: "POST" });
-      // 401 means the session had already expired, so the user is signed out
-      if (!response.ok && response.status !== 401) {
-        setError("Could not sign out. Try again.");
-        return;
-      }
+      await signOut();
       revalidate([getCurrentUser.key, checkGuest.key]);
       navigate(paths.login(), { replace: true });
-    } catch {
-      setError("Could not reach the server. Try again.");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not reach the server. Try again.");
     } finally {
       setPending(false);
     }
